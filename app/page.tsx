@@ -20,6 +20,11 @@ import {
   UserCheck,
   RotateCcw,
   CreditCard,
+  Mail,
+  Phone,
+  Clock,
+  Send,
+  MessageSquare,
 } from 'lucide-react';
 import {
   PRODUCTS,
@@ -47,7 +52,7 @@ export interface CartItem {
   quantity: number;
 }
 
-type ActiveView = 'home' | 'shop' | 'pdp' | 'cart' | 'about' | 'teamwear';
+type ActiveView = 'home' | 'shop' | 'pdp' | 'cart' | 'about' | 'contact' | 'teamwear' | 'wishlist';
 
 const ALL_SIZES: SizeOption[] = ['XS', 'S', 'M', 'L', 'XL', '2XL'];
 
@@ -58,6 +63,16 @@ export default function HeyrakiEcommerceStore() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+
+  // Contact Us Form State
+  const [contactForm, setContactForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    topic: 'Order & Sizing Support',
+    message: '',
+  });
+  const [contactSubmitted, setContactSubmitted] = useState(false);
 
   // Catalog Filters
   const [selectedGender, setSelectedGender] = useState<GenderCategory | 'All'>('All');
@@ -73,7 +88,11 @@ export default function HeyrakiEcommerceStore() {
   const [selectedProduct, setSelectedProduct] = useState<Product>(PRODUCTS[0]);
   const [selectedSize, setSelectedSize] = useState<SizeOption>('XL');
   const [pdpGalleryIndex, setPdpGalleryIndex] = useState<0 | 1 | 2>(0);
-  const [favourites, setFavourites] = useState<string[]>(['hrk-m-st-shirt-01']);
+  const [favourites, setFavourites] = useState<string[]>([
+    'hrk-m-st-shirt-01',
+    'hrk-m-st-shirt-04',
+    'hrk-m-st-shirt-02',
+  ]);
   const [recommendCarouselOffset, setRecommendCarouselOffset] = useState(0);
   const [homeTeeTab, setHomeTeeTab] = useState<'ALL' | 'STREET' | 'ACTIVE' | 'LIMITED'>('ALL');
 
@@ -263,6 +282,37 @@ export default function HeyrakiEcommerceStore() {
     );
   };
 
+  // Wishlist Products (All products marked as favourites)
+  const wishlistProducts = useMemo(
+    () => PRODUCTS.filter((p) => favourites.includes(p.id)),
+    [favourites]
+  );
+
+  const handleAddAllWishlistToCart = () => {
+    if (wishlistProducts.length === 0) return;
+    setCart((prev) => {
+      const updated = [...prev];
+      wishlistProducts.forEach((product) => {
+        const defaultSize: SizeOption = product.availableSizes.includes('L')
+          ? 'L'
+          : product.availableSizes[0];
+        const existingIndex = updated.findIndex(
+          (i) => i.product.id === product.id && i.size === defaultSize
+        );
+        if (existingIndex > -1) {
+          updated[existingIndex] = {
+            ...updated[existingIndex],
+            quantity: updated[existingIndex].quantity + 1,
+          };
+        } else {
+          updated.push({ product, size: defaultSize, quantity: 1 });
+        }
+      });
+      return updated;
+    });
+    navigateTo('cart');
+  };
+
   // Complementary & Recommended products for PDP (Page 3)
   const completeTheLookProducts = useMemo(() => {
     return PRODUCTS.filter(
@@ -318,8 +368,8 @@ export default function HeyrakiEcommerceStore() {
             <span aria-hidden="true">·</span>
             <span>Free Islandwide Express Shipping</span>
             <span aria-hidden="true" className="hidden md:inline">·</span>
-            <span className="hidden md:inline text-amber-300/90">
-              PayHere Sandbox Ready (#1211149)
+            <span className="hidden md:inline text-zinc-300">
+              280 GSM Heavyweight Cotton Archive
             </span>
           </div>
           <div className="flex items-center gap-4 text-[11px]">
@@ -329,7 +379,7 @@ export default function HeyrakiEcommerceStore() {
                 className="text-zinc-200 hover:text-white font-medium flex items-center gap-1.5 cursor-pointer"
               >
                 <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{customerDetails.firstName} (Test Account)</span>
+                <span>{customerDetails.firstName}</span>
               </button>
             ) : null}
             <span className="text-zinc-700">|</span>
@@ -360,8 +410,8 @@ export default function HeyrakiEcommerceStore() {
             heyraki
           </button>
 
-          {/* Zone 2: 4 Clean Single-Line Nav Links */}
-          <nav className="hidden md:flex items-center gap-9 text-sm font-medium text-zinc-600">
+          {/* Zone 2: Clean Single-Line Nav Links */}
+          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-600">
             <button
               onClick={() => navigateTo('home')}
               className={`py-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
@@ -386,16 +436,6 @@ export default function HeyrakiEcommerceStore() {
               Shop
             </button>
             <button
-              onClick={() => navigateTo('about')}
-              className={`py-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeView === 'about'
-                  ? 'text-zinc-950 font-bold border-b-2 border-zinc-950'
-                  : 'hover:text-zinc-950'
-              }`}
-            >
-              About
-            </button>
-            <button
               onClick={() => navigateTo('teamwear')}
               className={`py-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeView === 'teamwear'
@@ -405,16 +445,62 @@ export default function HeyrakiEcommerceStore() {
             >
               Teamwear
             </button>
+            <button
+              onClick={() => navigateTo('about')}
+              className={`py-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeView === 'about'
+                  ? 'text-zinc-950 font-bold border-b-2 border-zinc-950'
+                  : 'hover:text-zinc-950'
+              }`}
+            >
+              About Us
+            </button>
+            <button
+              onClick={() => navigateTo('contact')}
+              className={`py-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeView === 'contact'
+                  ? 'text-zinc-950 font-bold border-b-2 border-zinc-950'
+                  : 'hover:text-zinc-950'
+              }`}
+            >
+              Contact Us
+            </button>
           </nav>
 
           {/* Zone 3: Action Controls */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             <button
               onClick={() => setSearchOpen(!searchOpen)}
               className="w-10 h-10 rounded-xl border border-zinc-200/90 hover:border-zinc-900 bg-zinc-50/70 hover:bg-white flex items-center justify-center text-zinc-800 hover:text-zinc-950 transition-all cursor-pointer"
               aria-label="Search catalog"
             >
               <Search className="w-4 h-4 stroke-[2]" />
+            </button>
+
+            <button
+              onClick={() => navigateTo('wishlist')}
+              className={`relative h-10 px-3.5 rounded-xl border transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 ${
+                activeView === 'wishlist'
+                  ? 'bg-zinc-950 text-white border-zinc-950 shadow-sm'
+                  : 'border-zinc-200/90 hover:border-zinc-900 bg-zinc-50/70 hover:bg-white text-zinc-800 hover:text-zinc-950'
+              }`}
+              aria-label="View wishlist"
+            >
+              <Heart
+                className={`w-4 h-4 stroke-[2] ${
+                  favourites.length > 0 ? 'fill-[#E11D48] text-[#E11D48]' : ''
+                }`}
+              />
+              <span className="text-xs font-bold hidden sm:inline">Wishlist</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-md text-[11px] font-mono font-bold tabular-nums ${
+                  activeView === 'wishlist'
+                    ? 'bg-white/15 text-white'
+                    : 'bg-zinc-200/80 text-zinc-900'
+                }`}
+              >
+                {favourites.length}
+              </span>
             </button>
 
             <button
@@ -506,7 +592,22 @@ export default function HeyrakiEcommerceStore() {
                 onClick={() => navigateTo('about')}
                 className="text-left py-2 border-b border-zinc-100"
               >
-                About Heyraki
+                About Us
+              </button>
+              <button
+                onClick={() => navigateTo('contact')}
+                className="text-left py-2 border-b border-zinc-100"
+              >
+                Contact Us
+              </button>
+              <button
+                onClick={() => navigateTo('wishlist')}
+                className="text-left py-2 border-b border-zinc-100 flex items-center justify-between"
+              >
+                <span>Wishlist</span>
+                <span className="font-mono text-xs font-bold text-[#E11D48]">
+                  {favourites.length} saved
+                </span>
               </button>
               <button
                 onClick={() => navigateTo('cart')}
@@ -547,22 +648,14 @@ export default function HeyrakiEcommerceStore() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-              className="relative rounded-[32px] bg-[#0B0B0D] text-white overflow-hidden min-h-[480px] lg:min-h-[550px] grid grid-cols-1 lg:grid-cols-12 items-center gap-8 p-7 sm:p-12 lg:p-16 border border-zinc-800 shadow-[0_32px_70px_rgba(0,0,0,0.22)]"
+              className="relative rounded-[32px] bg-[#0B0B0D] text-white overflow-hidden min-h-[480px] lg:min-h-[550px] grid grid-cols-1 lg:grid-cols-12 items-center gap-8 p-7 sm:p-12 lg:p-16 border border-zinc-800/80 shadow-[0_32px_70px_rgba(0,0,0,0.22)]"
             >
-              {/* Subtle 3D Architectural Studio Lighting & Perspective Grid */}
+              {/* Clean 3D Studio Ambient Spotlight (No Grid Lines or Squares) */}
               <div
-                className="absolute inset-0 opacity-40 pointer-events-none"
+                className="absolute inset-0 opacity-60 pointer-events-none"
                 style={{
                   background:
-                    'radial-gradient(circle at 72% 45%, #3F3F46 0%, #18181B 42%, #09090B 100%)',
-                }}
-              />
-              <div
-                className="absolute inset-0 opacity-20 pointer-events-none"
-                style={{
-                  backgroundImage:
-                    'linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)',
-                  backgroundSize: '48px 48px',
+                    'radial-gradient(circle at 75% 45%, rgba(63,63,70,0.65) 0%, rgba(24,24,27,0.4) 45%, rgba(9,9,11,0.95) 100%)',
                 }}
               />
 
@@ -574,7 +667,7 @@ export default function HeyrakiEcommerceStore() {
                   transition={{ delay: 0.1, duration: 0.45 }}
                   className="text-xs font-mono uppercase tracking-[0.25em] text-amber-400 mb-3"
                 >
-                  INTERACTIVE 3D T-SHIRT STUDIO · 280 GSM ARCHIVE
+                  NEW SEASON RELEASE · 280 GSM HEAVYWEIGHT TEES
                 </motion.p>
                 <motion.h1
                   initial={{ opacity: 0, y: 16 }}
@@ -583,7 +676,7 @@ export default function HeyrakiEcommerceStore() {
                   className="text-3xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[1.05] text-white mb-5"
                   style={{ textWrap: 'balance' }}
                 >
-                  Heavyweight 3D Box-Fit T-Shirts Built To Hold Form.
+                  Luxury Heavyweight Box-Fit T-Shirts Built To Stand Out.
                 </motion.h1>
                 <motion.p
                   initial={{ opacity: 0, y: 14 }}
@@ -591,7 +684,7 @@ export default function HeyrakiEcommerceStore() {
                   transition={{ delay: 0.22, duration: 0.5 }}
                   className="text-sm sm:text-base text-zinc-300 max-w-lg leading-relaxed mb-8"
                 >
-                  Experience our 100% combed ring-spun 280 GSM oversized street tees in interactive 3D. Tilt, rotate 180° between front & back puff-ink prints, or inspect the 3D fabric layers.
+                  Crafted from ultra-soft 100% combed ring-spun 280 GSM cotton with a structured drop-shoulder fit. Explore our interactive 3D showcase and switch colorways or flip 180° between front and back prints.
                 </motion.p>
 
                 {/* Exact Two Bottom-Left Hero Buttons from Page 1 of the PDF with Smooth 3D Motion */}
@@ -1509,7 +1602,7 @@ export default function HeyrakiEcommerceStore() {
                   {formatLKR(selectedProduct.price)}
                 </p>
                 <p className="text-[11px] text-zinc-500 mt-1">
-                  Or 3 interest-free installments of {formatLKR(selectedProduct.price / 3)} with PayHere
+                  Or 3 interest-free installments of {formatLKR(selectedProduct.price / 3)} · Free Islandwide Delivery
                 </p>
               </div>
 
@@ -1589,23 +1682,6 @@ export default function HeyrakiEcommerceStore() {
                 <p className="text-xs text-zinc-600 leading-relaxed">
                   {selectedProduct.fabricDetails}
                 </p>
-              </div>
-
-              {/* Availability in Store Section */}
-              <div className="pt-3 border-t border-zinc-100 space-y-1.5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-950">
-                  Availability in store
-                </h3>
-                <p className="text-xs text-zinc-600">
-                  The item may be available at nearby stores.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setStoreStockModalOpen(true)}
-                  className="text-xs font-bold text-zinc-950 underline hover:text-[#E11D48] cursor-pointer"
-                >
-                  Check in-store availability
-                </button>
               </div>
             </div>
           </div>
@@ -1728,15 +1804,15 @@ export default function HeyrakiEcommerceStore() {
         <main className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-8 py-10">
           <h1 className="text-xl sm:text-2xl font-bold text-zinc-950 mb-8">Your Cart</h1>
 
-          {/* Post-Order Completed PayHere Receipt Banner */}
+          {/* Post-Order Completed Receipt Banner */}
           {completedReceipt && (
-            <div className="mb-10 border-2 border-emerald-700 bg-emerald-50/90 p-6 sm:p-8 rounded-xl space-y-4">
+            <div className="mb-10 border border-emerald-300 bg-emerald-50/90 p-6 sm:p-8 rounded-2xl space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-emerald-200 pb-4">
                 <div className="flex items-center gap-3">
                   <CheckCircle2 className="w-8 h-8 text-emerald-700 shrink-0" />
                   <div>
                     <p className="text-xs font-mono uppercase tracking-wider text-emerald-800">
-                      PAYHERE SANDBOX PAYMENT VERIFIED · STATUS_CODE = 2
+                      PAYMENT CONFIRMED · EXPRESS DISPATCH
                     </p>
                     <h2 className="text-lg sm:text-xl font-extrabold text-zinc-950">
                       Order #{completedReceipt.orderId} Confirmed — Preparing Shipment
@@ -1744,7 +1820,7 @@ export default function HeyrakiEcommerceStore() {
                   </div>
                 </div>
                 <span className="font-mono text-sm font-bold text-emerald-950">
-                  Payment ID: {completedReceipt.paymentId}
+                  Ref: {completedReceipt.paymentId}
                 </span>
               </div>
 
@@ -1760,19 +1836,16 @@ export default function HeyrakiEcommerceStore() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-zinc-500 font-semibold">PayHere Gateway Telemetry</p>
-                  <p className="font-mono text-zinc-900 mt-0.5">
-                    Merchant ID: {completedReceipt.merchantId}
-                  </p>
-                  <p className="font-mono text-zinc-700">
+                  <p className="text-zinc-500 font-semibold">Payment Details</p>
+                  <p className="font-mono text-zinc-700 mt-0.5">
                     Method: {completedReceipt.paymentMethod}
                   </p>
-                  <p className="font-mono text-zinc-600 truncate">
-                    MD5 Hash: {completedReceipt.hash}
+                  <p className="text-zinc-600 mt-0.5">
+                    Complimentary Express Courier
                   </p>
                 </div>
                 <div className="sm:text-right">
-                  <p className="text-zinc-500 font-semibold">Total Settled</p>
+                  <p className="text-zinc-500 font-semibold">Total Paid</p>
                   <p className="text-xl font-extrabold font-mono tabular-nums text-zinc-950 mt-0.5">
                     {formatLKR(completedReceipt.amount)}
                   </p>
@@ -1786,7 +1859,7 @@ export default function HeyrakiEcommerceStore() {
                     setCompletedReceipt(null);
                     navigateTo('shop');
                   }}
-                  className="px-6 py-2.5 bg-zinc-950 text-white text-xs font-bold rounded-full cursor-pointer"
+                  className="px-6 py-2.5 bg-zinc-950 text-white text-xs font-bold rounded-xl cursor-pointer"
                 >
                   Continue Shopping
                 </button>
@@ -1932,49 +2005,26 @@ export default function HeyrakiEcommerceStore() {
                   </div>
                 </div>
 
-                {/* PayHere Payment Gateway Checkout Form (Pre-Configured with Dummy Credentials) */}
+                {/* Shipping & Express Checkout Form */}
                 <form
                   onSubmit={handleStartPayHereCheckout}
                   className="bg-white rounded-2xl border border-zinc-200/90 p-6 space-y-4 shadow-[0_8px_24px_rgba(15,15,20,0.04)]"
                 >
                   <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
                     <div>
-                      <span className="text-[10px] font-mono uppercase tracking-widest text-blue-700 font-bold block">
-                        PAYHERE SANDBOX GATEWAY READY
-                      </span>
-                      <h3 className="text-sm font-bold text-zinc-950 mt-0.5">
-                        Delivery & PayHere Checkout
+                      <h3 className="text-sm font-extrabold uppercase tracking-wider text-zinc-950">
+                        Delivery Details & Checkout
                       </h3>
                     </div>
                     <button
                       type="button"
                       onClick={handleResetDummyCustomer}
-                      className="text-[11px] font-mono text-zinc-600 hover:text-zinc-950 underline flex items-center gap-1 cursor-pointer"
-                      title="Restore pre-configured dummy customer credentials"
+                      className="text-[11px] text-zinc-500 hover:text-zinc-950 underline flex items-center gap-1 cursor-pointer"
+                      title="Reset delivery address"
                     >
                       <RotateCcw className="w-3 h-3" />
-                      <span>Reset Dummy Data</span>
+                      <span>Reset</span>
                     </button>
-                  </div>
-
-                  {/* Pre-configured Sandbox Merchant Indicator */}
-                  <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/80 text-[11px] font-mono text-zinc-700 space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span>Merchant ID (Pre-configured):</span>
-                      <span className="font-bold text-zinc-950">
-                        {PAYHERE_DUMMY_CONFIG.merchantId}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>Merchant Secret (Server MD5):</span>
-                      <span className="text-zinc-600">
-                        {PAYHERE_DUMMY_CONFIG.merchantSecretPreview}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>Test Mode:</span>
-                      <span className="text-emerald-800 font-bold">Sandbox Active</span>
-                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
@@ -2074,11 +2124,11 @@ export default function HeyrakiEcommerceStore() {
                     className="w-full py-3.5 px-6 bg-zinc-950 hover:bg-zinc-800 text-white font-bold text-sm rounded-xl transition-colors flex items-center justify-center gap-2.5 shadow-sm cursor-pointer"
                   >
                     <CreditCard className="w-4 h-4" />
-                    <span>Pay {formatLKR(totalProductCost)} with PayHere</span>
+                    <span>Complete Order · {formatLKR(totalProductCost)}</span>
                   </button>
 
                   <p className="text-[11px] text-zinc-500 text-center">
-                    Visa · Mastercard · LankaQR · Frimi · Genie (Pre-filled Sandbox Test Cards)
+                    Visa · Mastercard · LankaQR · Islandwide Express Courier
                   </p>
                 </form>
               </div>
@@ -2120,40 +2170,42 @@ export default function HeyrakiEcommerceStore() {
             {TEE_FIT_SERIES.map((series) => (
               <div
                 key={series.id}
-                className="rounded-2xl border border-zinc-200/90 hover:border-zinc-900 bg-white p-5 flex flex-col justify-between space-y-4 shadow-[0_8px_24px_rgba(15,15,20,0.04)] hover:shadow-[0_20px_40px_rgba(15,15,20,0.1)] transition-all duration-300"
+                className="rounded-2xl border border-zinc-200/90 hover:border-zinc-900 bg-white overflow-hidden flex flex-col justify-between shadow-[0_8px_24px_rgba(15,15,20,0.04)] hover:shadow-[0_20px_40px_rgba(15,15,20,0.1)] transition-all duration-300"
               >
-                <div>
-                  <div className="flex items-center justify-between text-xs font-mono text-zinc-500 mb-3">
-                    <span>{series.shortCode}</span>
-                    <span>{series.itemCount} Styles</span>
-                  </div>
-                  <div
-                    className="h-28 w-full rounded-xl flex items-center justify-center border border-zinc-200/60 mb-4"
-                    style={{ backgroundColor: series.primaryColor }}
-                  >
-                    <span
-                      className="font-mono font-extrabold text-lg tracking-widest"
-                      style={{ color: series.secondaryColor }}
-                    >
-                      {series.shortCode}
-                    </span>
-                  </div>
-                  <h3 className="text-base font-bold text-zinc-950">{series.seriesName}</h3>
-                  <p className="text-xs text-zinc-500 mt-1">
-                    {series.fabricSpec} · {series.fitProfile}
-                  </p>
+                <div className="aspect-[4/5] w-full bg-[#F5F3EE] border-b border-zinc-100">
+                  <GarmentVisual
+                    silhouette="oversized-tee"
+                    primaryColor={series.primaryColor}
+                    secondaryColor={series.secondaryColor}
+                    accentColor="#E11D48"
+                    graphicCode={series.shortCode}
+                    view="front"
+                    showSpecTag={false}
+                  />
                 </div>
+                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                  <div>
+                    <div className="flex items-center justify-between text-xs font-mono text-zinc-500 mb-1.5">
+                      <span>{series.shortCode}</span>
+                      <span>{series.itemCount} Styles</span>
+                    </div>
+                    <h3 className="text-base font-bold text-zinc-950">{series.seriesName}</h3>
+                    <p className="text-xs text-zinc-500 mt-1">
+                      {series.fabricSpec} · {series.fitProfile}
+                    </p>
+                  </div>
 
-                <button
-                  onClick={() =>
-                    openShopWithFilter({
-                      seriesId: series.id,
-                    })
-                  }
-                  className="w-full py-2.5 rounded-xl bg-zinc-950 text-white text-xs font-bold hover:bg-zinc-800 transition-colors cursor-pointer"
-                >
-                  Shop T-Shirt Series
-                </button>
+                  <button
+                    onClick={() =>
+                      openShopWithFilter({
+                        seriesId: series.id,
+                      })
+                    }
+                    className="w-full py-2.5 rounded-xl bg-zinc-950 text-white text-xs font-bold hover:bg-zinc-800 transition-colors cursor-pointer"
+                  >
+                    Shop T-Shirt Series
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -2161,50 +2213,526 @@ export default function HeyrakiEcommerceStore() {
       )}
 
       {/* ===================================================================== */}
-      {/* VIEW 7: ABOUT HEYRAKI & PAYHERE SANDBOX DOCUMENTATION                 */}
+      {/* VIEW 7: ABOUT US PAGE                                                 */}
       {/* ===================================================================== */}
       {activeView === 'about' && (
-        <main className="flex-1 max-w-[1100px] w-full mx-auto px-4 sm:px-8 py-12 space-y-10">
-          <div className="rounded-3xl border border-zinc-200/90 bg-white p-8 sm:p-12 space-y-6 shadow-[0_12px_36px_rgba(15,15,20,0.05)]">
-            <p className="text-xs font-mono uppercase tracking-widest text-zinc-500">
-              ABOUT HEYRAKI STUDIO · COLOMBO 07
-            </p>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-950">
-              Architectural Heavyweight T-Shirts & Streetwear Engineered in Sri Lanka.
-            </h1>
-            <p className="text-sm sm:text-base text-zinc-700 leading-relaxed">
-              Heyraki specializes in heavyweight brutalist t-shirts, custom pigment-dyed mineral washes, and high-output kinetic activewear tees. Every shirt is cut from custom-milled fabrics—ranging from 280 GSM combed single-jersey cotton to laser-perforated AeroMesh.
-            </p>
+        <main className="flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-8 py-12 space-y-10">
+          {/* Hero Narrative Card */}
+          <div className="rounded-3xl bg-zinc-950 text-white p-8 sm:p-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-xl">
+            <div className="lg:col-span-7 space-y-4">
+              <p className="text-xs font-mono uppercase tracking-[0.22em] text-amber-400">
+                ABOUT US · HEYRAKI APPAREL ARCHIVE
+              </p>
+              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08]">
+                Heavyweight Box-Fit T-Shirts & Kinetic Streetwear Built To Endure.
+              </h1>
+              <p className="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-2xl">
+                Heyraki was founded with a singular mission: to engineer heavyweight t-shirts that never lose their structure, collar tension, or colour depth. Every garment is cut from custom-milled 265–280 GSM combed single-jersey cotton and breathable 175 GSM AeroMesh.
+              </p>
+              <div className="pt-3 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => openShopWithFilter({ subcategory: 'Shirts' })}
+                  className="px-6 py-3 rounded-xl bg-white text-zinc-950 text-xs font-bold hover:bg-zinc-100 transition-colors inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <span>Explore T-Shirt Collection</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('contact')}
+                  className="px-6 py-3 rounded-xl border border-white/25 text-white text-xs font-bold hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  Contact Our Team
+                </button>
+              </div>
+            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-zinc-100">
-              <div className="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/60">
-                <p className="text-xs font-mono text-zinc-500 uppercase">01. T-Shirt Fabric</p>
-                <p className="text-base font-bold text-zinc-950 mt-1">280 GSM Combed Cotton</p>
-                <p className="text-xs text-zinc-600 mt-1">
-                  Pre-shrunk enzyme-washed jersey built to maintain 1.2-inch collar tension and boxy silhouette.
-                </p>
-              </div>
-              <div className="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/60">
-                <p className="text-xs font-mono text-zinc-500 uppercase">02. Flagship Studios</p>
-                <p className="text-base font-bold text-zinc-950 mt-1">Colombo · Kandy · Galle</p>
-                <p className="text-xs text-zinc-600 mt-1">
-                  Real-time in-store stock checking across our 3 Sri Lankan retail locations.
-                </p>
-              </div>
-              <div className="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/60">
-                <p className="text-xs font-mono text-zinc-500 uppercase">03. Payment Security</p>
-                <p className="text-base font-bold text-zinc-950 mt-1">PayHere Sandbox Integrated</p>
-                <p className="text-xs text-zinc-600 mt-1">
-                  Server-side MD5 cryptographic hash signing with pre-configured test cards.
-                </p>
-              </div>
+            <div className="lg:col-span-5 aspect-[4/4] max-h-[340px] w-full rounded-2xl overflow-hidden bg-[#F5F3EE]">
+              <GarmentVisual
+                silhouette="oversized-tee"
+                primaryColor="#18181B"
+                secondaryColor="#27272A"
+                accentColor="#E11D48"
+                graphicCode="HRK // 01"
+                view="front"
+                gsm="280 GSM"
+              />
+            </div>
+          </div>
+
+          {/* 3 Core Engineering Pillars */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-6 sm:p-7 rounded-2xl bg-white border border-zinc-200/90 shadow-[0_8px_24px_rgba(15,15,20,0.04)] space-y-2.5">
+              <p className="text-xs font-mono text-[#E11D48] font-bold uppercase tracking-wider">
+                01. Heavyweight Fabric
+              </p>
+              <h2 className="text-lg font-extrabold text-zinc-950">
+                280 GSM Combed Ring-Spun Cotton
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+                Pre-shrunk enzyme-washed single jersey engineered to hold a structured drop-shoulder box silhouette and thick 1.2-inch ribbed crew collar wash after wash.
+              </p>
+            </div>
+
+            <div className="p-6 sm:p-7 rounded-2xl bg-white border border-zinc-200/90 shadow-[0_8px_24px_rgba(15,15,20,0.04)] space-y-2.5">
+              <p className="text-xs font-mono text-[#E11D48] font-bold uppercase tracking-wider">
+                02. Craft & Finishes
+              </p>
+              <h2 className="text-lg font-extrabold text-zinc-950">
+                High-Density Puff-Ink & Acid Wash
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+                From raised 3D puff-ink typography and custom pigment mineral washes to laser-perforated AeroGrid active tees, every piece is finished in small-batch runs.
+              </p>
+            </div>
+
+            <div className="p-6 sm:p-7 rounded-2xl bg-white border border-zinc-200/90 shadow-[0_8px_24px_rgba(15,15,20,0.04)] space-y-2.5">
+              <p className="text-xs font-mono text-[#E11D48] font-bold uppercase tracking-wider">
+                03. Islandwide Service
+              </p>
+              <h2 className="text-lg font-extrabold text-zinc-950">
+                Free Express Courier & Easy Exchanges
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+                Every order includes complimentary islandwide express delivery across Sri Lanka along with a 14-day hassle-free size exchange guarantee.
+              </p>
             </div>
           </div>
         </main>
       )}
 
       {/* ===================================================================== */}
-      {/* TRUST & SERVICE STRIP (Matches all 5 pages of the PDF above footer)   */}
+      {/* VIEW 7B: CONTACT US PAGE                                              */}
+      {/* ===================================================================== */}
+      {activeView === 'contact' && (
+        <main className="flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-8 py-12 space-y-10">
+          <div className="space-y-2">
+            <p className="text-xs font-mono uppercase tracking-[0.22em] text-zinc-500">
+              CUSTOMER CARE & CUSTOM ORDERS
+            </p>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-950">
+              Contact Us
+            </h1>
+            <p className="text-xs sm:text-sm text-zinc-600 max-w-xl">
+              Have a question about T-shirt sizing, order tracking, or custom bulk event T-shirt packs? Reach out to our team below.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Left 5 Columns: Direct Contact Channels */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="p-6 rounded-2xl bg-white border border-zinc-200/90 shadow-[0_8px_24px_rgba(15,15,20,0.04)] flex items-start gap-4">
+                <div className="w-10 h-10 rounded-xl bg-zinc-950 text-white flex items-center justify-center shrink-0">
+                  <Mail className="w-4 h-4" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
+                    Email Support
+                  </p>
+                  <p className="text-sm font-extrabold text-zinc-950">support@heyraki.com</p>
+                  <p className="text-xs text-zinc-600">
+                    For order inquiries, size exchanges, and custom crew T-shirt quotes.
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-white border border-zinc-200/90 shadow-[0_8px_24px_rgba(15,15,20,0.04)] flex items-start gap-4">
+                <div className="w-10 h-10 rounded-xl bg-zinc-950 text-white flex items-center justify-center shrink-0">
+                  <Phone className="w-4 h-4" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
+                    Hotline & WhatsApp
+                  </p>
+                  <p className="text-sm font-extrabold text-zinc-950">+94 77 123 4567</p>
+                  <p className="text-xs text-zinc-600">
+                    Instant assistance for sizing recommendations and delivery tracking.
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-white border border-zinc-200/90 shadow-[0_8px_24px_rgba(15,15,20,0.04)] flex items-start gap-4">
+                <div className="w-10 h-10 rounded-xl bg-zinc-950 text-white flex items-center justify-center shrink-0">
+                  <Clock className="w-4 h-4" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
+                    Support Hours
+                  </p>
+                  <p className="text-sm font-extrabold text-zinc-950">
+                    Monday – Saturday · 9:00 AM – 7:00 PM
+                  </p>
+                  <p className="text-xs text-zinc-600">
+                    Same-day dispatch on all orders placed before 3:00 PM.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Right 7 Columns: Interactive Contact Form */}
+            <div className="lg:col-span-7 bg-white rounded-2xl border border-zinc-200/90 p-6 sm:p-8 shadow-[0_12px_32px_rgba(15,15,20,0.04)]">
+              {contactSubmitted ? (
+                <div className="py-10 text-center space-y-4">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="w-6 h-6" />
+                  </div>
+                  <h2 className="text-xl font-extrabold text-zinc-950">
+                    Message Received — We&apos;ll Reply Shortly
+                  </h2>
+                  <p className="text-xs sm:text-sm text-zinc-600 max-w-md mx-auto">
+                    Thank you for contacting Heyraki, {contactForm.name || 'Friend'}. Our support team has received your inquiry regarding <span className="font-semibold text-zinc-900">{contactForm.topic}</span>.
+                  </p>
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setContactSubmitted(false);
+                        setContactForm({
+                          name: '',
+                          email: '',
+                          phone: '',
+                          topic: 'Order & Sizing Support',
+                          message: '',
+                        });
+                      }}
+                      className="px-6 py-2.5 rounded-xl bg-zinc-950 text-white text-xs font-bold hover:bg-zinc-800 cursor-pointer"
+                    >
+                      Send Another Message
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setContactSubmitted(true);
+                  }}
+                  className="space-y-4"
+                >
+                  <div className="flex items-center gap-2 pb-3 border-b border-zinc-100">
+                    <MessageSquare className="w-4 h-4 text-zinc-900" />
+                    <h2 className="text-sm font-extrabold uppercase tracking-wider text-zinc-950">
+                      Send Us a Message
+                    </h2>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                        Your Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Kavindu Perera"
+                        value={contactForm.name}
+                        onChange={(e) =>
+                          setContactForm({ ...contactForm, name: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:outline-none focus:border-zinc-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                        Email Address
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="you@example.com"
+                        value={contactForm.email}
+                        onChange={(e) =>
+                          setContactForm({ ...contactForm, email: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:outline-none focus:border-zinc-900"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                        Phone / WhatsApp Number
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="+94 77 123 4567"
+                        value={contactForm.phone}
+                        onChange={(e) =>
+                          setContactForm({ ...contactForm, phone: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:outline-none focus:border-zinc-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                        Inquiry Topic
+                      </label>
+                      <select
+                        value={contactForm.topic}
+                        onChange={(e) =>
+                          setContactForm({ ...contactForm, topic: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:outline-none focus:border-zinc-900 cursor-pointer"
+                      >
+                        <option value="Order & Sizing Support">Order & Sizing Support</option>
+                        <option value="Custom Event & Crew T-Shirt Bulk Order">
+                          Custom Event & Crew T-Shirt Bulk Order
+                        </option>
+                        <option value="14-Day Size Exchange Request">
+                          14-Day Size Exchange Request
+                        </option>
+                        <option value="General Feedback & Inquiry">
+                          General Feedback & Inquiry
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                      Message
+                    </label>
+                    <textarea
+                      rows={4}
+                      required
+                      placeholder="Tell us your order number, size question, or custom event T-shirt quantity..."
+                      value={contactForm.message}
+                      onChange={(e) =>
+                        setContactForm({ ...contactForm, message: e.target.value })
+                      }
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:outline-none focus:border-zinc-900"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Send Message</span>
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        </main>
+      )}
+
+      {/* ===================================================================== */}
+      {/* VIEW 8: WISHLIST / SAVED FAVOURITES VIEW                              */}
+      {/* ===================================================================== */}
+      {activeView === 'wishlist' && (
+        <main className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-8 py-10">
+          {/* Top Header Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 mb-8 border-b border-zinc-200/80">
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-zinc-500">
+                SAVED GARMENTS · PERSONAL ARCHIVE
+              </p>
+              <div className="flex items-center gap-3">
+                <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-zinc-950">
+                  Your Wishlist
+                </h1>
+                <span className="px-2.5 py-1 rounded-lg bg-zinc-950 text-white text-xs font-mono font-bold tabular-nums">
+                  {wishlistProducts.length} {wishlistProducts.length === 1 ? 'Item' : 'Items'}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-zinc-600">
+                Inspect your saved 280 GSM heavyweight tees and activewear in 3D or move them directly to your shopping bag.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {wishlistProducts.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setFavourites([])}
+                    className="px-4 py-2.5 rounded-xl border border-zinc-200/90 bg-white hover:border-zinc-900 text-xs font-semibold text-zinc-700 hover:text-zinc-950 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    Clear Wishlist
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAddAllWishlistToCart}
+                    className="px-5 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold transition-colors flex items-center gap-2 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    <span>Add All to Bag ({wishlistProducts.length})</span>
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => navigateTo('shop')}
+                className="px-5 py-2.5 rounded-xl border border-zinc-300 bg-white hover:border-zinc-950 text-xs font-bold text-zinc-950 transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <span>Continue Shopping</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {wishlistProducts.length === 0 ? (
+            <div className="rounded-3xl border border-zinc-200/90 bg-white p-12 sm:p-16 text-center max-w-xl mx-auto my-6 shadow-[0_8px_24px_rgba(15,15,20,0.04)] space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-zinc-100 flex items-center justify-center mx-auto">
+                <Heart className="w-6 h-6 text-zinc-400" />
+              </div>
+              <div className="space-y-1.5">
+                <h2 className="text-lg font-extrabold text-zinc-950">
+                  Your wishlist is currently empty
+                </h2>
+                <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+                  Tap the heart icon on any 280 GSM oversized t-shirt, acid-wash drop, or AeroGrid training tee to save your favourite pieces here.
+                </p>
+              </div>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetCatalogFilters();
+                    navigateTo('shop');
+                  }}
+                  className="px-7 py-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold transition-colors inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <span>Explore T-Shirt Catalog</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <AnimatePresence mode="popLayout">
+              <motion.div
+                layout
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7"
+              >
+                {wishlistProducts.map((product, idx) => {
+                  const defaultQuickSize: SizeOption = product.availableSizes.includes('L')
+                    ? 'L'
+                    : product.availableSizes[0];
+
+                  return (
+                    <motion.article
+                      layout
+                      key={product.id}
+                      initial={{ opacity: 0, scale: 0.95, y: 16 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.92 }}
+                      transition={{
+                        duration: 0.32,
+                        delay: Math.min(idx * 0.04, 0.2),
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
+                      whileHover={{ y: -6 }}
+                      className="group flex flex-col bg-white rounded-2xl border border-zinc-200/90 hover:border-zinc-900 overflow-hidden shadow-[0_8px_24px_rgba(15,15,20,0.04)] hover:shadow-[0_24px_48px_rgba(15,15,20,0.12)] transition-all duration-300"
+                    >
+                      {/* 3D Garment Viewport */}
+                      <div
+                        onClick={() => openProductDetail(product)}
+                        className="aspect-[4/5] w-full bg-[#F5F3EE] overflow-hidden relative cursor-pointer border-b border-zinc-100"
+                      >
+                        <GarmentVisual
+                          silhouette={product.silhouette}
+                          primaryColor={product.primaryColor}
+                          secondaryColor={product.secondaryColor}
+                          accentColor={product.accentColor}
+                          graphicCode={product.graphicCode}
+                          view="front"
+                          gsm={product.gsm}
+                        />
+
+                        {/* Remove from Wishlist Button (Top-Left) */}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFavourite(product.id);
+                          }}
+                          aria-label={`Remove ${product.name} from wishlist`}
+                          title="Remove from Wishlist"
+                          className="absolute top-3 left-3 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#E11D48] border border-zinc-200/80 flex items-center justify-center shadow-xs transition-transform hover:scale-105 cursor-pointer"
+                        >
+                          <Heart className="w-4 h-4 fill-[#E11D48] text-[#E11D48]" />
+                        </button>
+                      </div>
+
+                      {/* Card Details & Direct Add-to-Bag Controls */}
+                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500">
+                            <span className="uppercase tracking-wider">
+                              {product.tag} · {product.gsm}
+                            </span>
+                            <span>{product.fit}</span>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => openProductDetail(product)}
+                            className="text-left text-sm sm:text-[15px] font-bold text-zinc-950 group-hover:text-[#E11D48] transition-colors line-clamp-1 cursor-pointer"
+                          >
+                            {product.name}
+                          </button>
+
+                          <p className="text-xs text-zinc-500">
+                            {product.colorName} · Sizes {product.availableSizes[0]}–
+                            {product.availableSizes[product.availableSizes.length - 1]}
+                          </p>
+                        </div>
+
+                        <div className="space-y-3 pt-3 border-t border-zinc-100">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-zinc-950">
+                              {formatLKR(product.price)}
+                            </span>
+
+                            <button
+                              type="button"
+                              onClick={() => openProductDetail(product)}
+                              className="text-xs font-bold text-zinc-700 hover:text-zinc-950 flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              <span>Inspect 3D</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleAddToCart(product, defaultQuickSize)}
+                              className="flex-1 py-2.5 px-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              <ShoppingBag className="w-3.5 h-3.5" />
+                              <span>Move to Bag ({defaultQuickSize})</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => toggleFavourite(product.id)}
+                              aria-label="Remove item from wishlist"
+                              className="p-2.5 rounded-xl border border-zinc-200 hover:border-zinc-900 text-zinc-500 hover:text-[#E11D48] transition-colors cursor-pointer shrink-0"
+                              title="Remove from Wishlist"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </motion.article>
+                  );
+                })}
+              </motion.div>
+            </AnimatePresence>
+          )}
+        </main>
+      )}
+
+      {/* ===================================================================== */}
+      {/* TRUST & SERVICE STRIP                                                 */}
       {/* ===================================================================== */}
       <section className="max-w-[1380px] w-full mx-auto px-4 sm:px-8 py-12">
         <div className="flex flex-wrap items-center justify-center gap-12 sm:gap-20">
@@ -2224,7 +2752,7 @@ export default function HeyrakiEcommerceStore() {
               <p className="text-xs font-bold tracking-wider uppercase text-zinc-950">
                 SECURE PAYMENTS
               </p>
-              <p className="text-xs text-zinc-600">100% Protected via PayHere</p>
+              <p className="text-xs text-zinc-600">100% Encrypted Checkout</p>
             </div>
           </div>
         </div>
@@ -2259,7 +2787,7 @@ export default function HeyrakiEcommerceStore() {
                     }
                     className="hover:underline cursor-pointer"
                   >
-                    Men&apos;s Streetwear T-Shirts
+                    Streetwear T-Shirts
                   </button>
                 </li>
                 <li>
@@ -2273,35 +2801,7 @@ export default function HeyrakiEcommerceStore() {
                     }
                     className="hover:underline cursor-pointer"
                   >
-                    Men&apos;s Active Gym T-Shirts
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() =>
-                      openShopWithFilter({
-                        gender: 'Women',
-                        division: 'Streetwear',
-                        subcategory: 'Shirts',
-                      })
-                    }
-                    className="hover:underline cursor-pointer"
-                  >
-                    Women&apos;s Box-Fit T-Shirts
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() =>
-                      openShopWithFilter({
-                        gender: 'Women',
-                        division: 'Activewear',
-                        subcategory: 'Shirts',
-                      })
-                    }
-                    className="hover:underline cursor-pointer"
-                  >
-                    Women&apos;s Training T-Shirts
+                    Active Gym T-Shirts
                   </button>
                 </li>
               </ul>
@@ -2325,11 +2825,42 @@ export default function HeyrakiEcommerceStore() {
 
             <div className="space-y-2">
               <p className="font-bold text-zinc-950 uppercase tracking-wider">
-                PayHere Test Mode
+                Company & Support
               </p>
-              <p className="text-zinc-600 leading-relaxed">
-                Pre-configured with Sandbox Merchant ID <span className="font-mono font-bold">1211149</span> and dummy Visa/Mastercard test cards for one-click checkout verification.
-              </p>
+              <ul className="space-y-1.5">
+                <li>
+                  <button
+                    onClick={() => navigateTo('about')}
+                    className="hover:underline cursor-pointer"
+                  >
+                    About Us
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => navigateTo('contact')}
+                    className="hover:underline cursor-pointer"
+                  >
+                    Contact Us
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => navigateTo('teamwear')}
+                    className="hover:underline cursor-pointer"
+                  >
+                    Custom Event T-Shirts
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => navigateTo('wishlist')}
+                    className="hover:underline cursor-pointer"
+                  >
+                    Saved Wishlist ({favourites.length})
+                  </button>
+                </li>
+              </ul>
             </div>
           </div>
 
@@ -2477,7 +3008,7 @@ export default function HeyrakiEcommerceStore() {
                 }}
                 className="px-7 py-2.5 rounded-xl bg-zinc-950 text-white text-xs font-bold hover:bg-zinc-800 cursor-pointer"
               >
-                View Cart & PayHere Checkout ({totalCartItems})
+                View Bag & Checkout ({totalCartItems})
               </button>
             </div>
           </div>
@@ -2632,14 +3163,14 @@ export default function HeyrakiEcommerceStore() {
       )}
 
       {/* ===================================================================== */}
-      {/* MODAL 5: SIGN IN / LOG IN WITH PRE-CONFIGURED DUMMY TEST ACCOUNT      */}
+      {/* MODAL 5: SIGN IN / LOG IN                                             */}
       {/* ===================================================================== */}
       {authModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="bg-white border border-zinc-200 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
               <h3 className="text-sm font-bold text-zinc-950">
-                Heyraki Member Account (Pre-Configured Dummy Login)
+                Heyraki Member Account
               </h3>
               <button
                 onClick={() => setAuthModalOpen(false)}
@@ -2647,14 +3178,6 @@ export default function HeyrakiEcommerceStore() {
               >
                 <X className="w-4 h-4" />
               </button>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/90 text-xs space-y-1">
-              <p className="font-bold text-zinc-900">Pre-Configured Test Account Credentials</p>
-              <p className="font-mono text-[11px] text-zinc-600">
-                Email: {PAYHERE_DUMMY_CONFIG.customer.email}
-              </p>
-              <p className="font-mono text-[11px] text-zinc-600">Password: HeyrakiTest@2026</p>
             </div>
 
             <form
@@ -2689,7 +3212,7 @@ export default function HeyrakiEcommerceStore() {
                 type="submit"
                 className="w-full py-3 bg-zinc-950 text-white text-xs font-bold rounded-xl hover:bg-zinc-800 cursor-pointer"
               >
-                Sign In with Dummy Credentials
+                Sign In
               </button>
             </form>
           </div>
